@@ -1,0 +1,70 @@
+# Reusable workflow: publish a prepared GitHub Pages artifact.
+#
+# Deliberately language-agnostic. The calling workflow builds its own site
+# however it likes and uploads it with actions/upload-pages-artifact; this
+# workflow owns only the deployment, so the environment wiring, permissions
+# and action versions live in one place across the organisation.
+#
+# The caller must grant `pages: write` and `id-token: write` at workflow level —
+# a called workflow cannot widen the permissions it is given.
+#
+# Usage:
+#
+#   jobs:
+#     build:
+#       runs-on: ubuntu-latest
+#       steps:
+#         - uses: actions/checkout@v7
+#         - run: make site
+#         - uses: actions/configure-pages@v6
+#         - uses: actions/upload-pages-artifact@v5
+#           with:
+#             path: build/site
+#     deploy:
+#       needs: build
+#       uses: SiteNetSoft/GitHub-Actions/.github/workflows/deploy-pages.yml@master
+#
+# Pages must be enabled once per repository: Settings → Pages → Source =
+# "GitHub Actions". The workflow token cannot enable it.
+
+name: Deploy Pages artifact
+
+on:
+  workflow_call:
+    inputs:
+      artifact-name:
+        description: Name of the uploaded Pages artifact.
+        type: string
+        default: github-pages
+      environment-name:
+        description: Deployment environment to publish into.
+        type: string
+        default: github-pages
+      runs-on:
+        description: Runner label for the deployment job.
+        type: string
+        default: ubuntu-latest
+      timeout-minutes:
+        description: Fail the deployment if it takes longer than this.
+        type: number
+        default: 10
+    outputs:
+      page-url:
+        description: URL of the deployed site.
+        value: ${{ jobs.deploy.outputs.page-url }}
+
+jobs:
+  deploy:
+    runs-on: ${{ inputs.runs-on }}
+    timeout-minutes: ${{ inputs.timeout-minutes }}
+    environment:
+      name: ${{ inputs.environment-name }}
+      url: ${{ steps.deployment.outputs.page_url }}
+    outputs:
+      page-url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5
+        with:
+          artifact_name: ${{ inputs.artifact-name }}
