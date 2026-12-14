@@ -1,0 +1,53 @@
+# Self-test of the asciidoc-site composite action: renders the fixture module,
+# then checks the output with the Nu HTML Checker. Runs on every change to
+# the action.
+
+name: Test asciidoc-site
+
+on:
+  push:
+    paths:
+      - asciidoc-site/**
+      - .github/workflows/test-asciidoc-site.yml
+  pull_request:
+    paths:
+      - asciidoc-site/**
+      - .github/workflows/test-asciidoc-site.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: ./asciidoc-site
+        with:
+          source-dir: asciidoc-site/test-fixture
+          output-dir: _out/docs
+          site-name: Fixture
+          site-url: https://example.org
+          base-path: /docs/
+          edit-url-base: https://github.com/SiteNetSoft/GitHub-Actions/edit/master/asciidoc-site/test-fixture/modules/ROOT/pages/
+          nav-links: GitHub=https://github.com/SiteNetSoft/GitHub-Actions
+
+      - name: Check the expected files exist
+        run: |
+          set -euo pipefail
+          for f in index.html install.html architecture.html security.html docs.css images/c4-context.svg; do
+            test -f "_out/docs/$f" || { echo "missing _out/docs/$f"; exit 1; }
+          done
+          grep -q 'aria-current="page"' _out/docs/install.html
+          grep -q 'aria-label="Breadcrumb"' _out/docs/security.html
+          grep -q 'Edit this page' _out/docs/index.html
+          grep -q 'id="theme-toggle"' _out/docs/index.html
+          test "$(grep -c '<h1' _out/docs/index.html)" = 1
+
+      - name: Validate the HTML
+        run: |
+          docker run --rm -v "$PWD/_out/docs:/data:ro" ghcr.io/validator/validator:latest \
+            vnu --skip-non-html --also-check-css --errors-only /data

@@ -1,0 +1,11 @@
+@startuml c4-context
+!include <C4/C4_Context>
+title System context (self-test fixture)
+
+Person(user, "User", "Reads the documentation.")
+System(site, "Documentation site", "Static pages rendered from AsciiDoc.")
+System_Ext(pages, "GitHub Pages", "Serves the rendered site.")
+
+Rel(user, site, "Reads")
+Rel(site, pages, "Is deployed to")
+@enduml

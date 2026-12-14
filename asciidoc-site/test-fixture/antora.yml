@@ -1,0 +1,5 @@
+name: sunseterp
+title: SunsetERP
+version: dev
+nav:
+  - modules/ROOT/nav.adoc

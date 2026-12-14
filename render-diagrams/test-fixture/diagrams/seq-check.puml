@@ -1,0 +1,16 @@
+@startuml seq-check
+title Drift check (self-test fixture)
+
+participant "Workflow" as wf
+participant "render-diagrams" as rd
+database "Repository" as repo
+
+wf -> rd : mode=check
+rd -> rd : render .puml to a scratch dir
+rd -> repo : compare with committed .svg
+alt identical
+  rd --> wf : exit 0
+else different or missing
+  rd --> wf : exit 1 and name the files
+end
+@enduml

@@ -1,0 +1,41 @@
+= Getting started
+:page-type: tutorial
+:description: Run SunsetERP from a jar in five minutes, then call the REST API.
+
+This fixture page exercises the converter. It has a preamble, sections, code, a table, an admonition and links.
+
+== Requirements
+
+* Java 25 or a native binary
+* A database. Derby works out of the box for a first run.
+
+== Run it
+
+[source,bash]
+----
+java -jar quarkus-run.jar
+----
+
+Then call the API:
+
+[source,bash]
+----
+curl -s http://localhost:8082/sunseterp/v1/ | jq .
+----
+
+NOTE: Keycloak is needed for anything that is not anonymous. See xref:security.adoc[Security].
+
+== Next steps
+
+See xref:install.adoc#databases[the database section] and xref:architecture.adoc[].
+
+[cols="1,2"]
+|===
+| Term | Meaning
+
+| ECA
+| Event-Condition-Action rule of the service engine.
+
+| `GenericDelegator`
+| The entity engine's data access object.
+|===

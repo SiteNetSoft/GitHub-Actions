@@ -1,0 +1,28 @@
+= Install
+:page-type: how-to
+:description: Install SunsetERP as a jar, a native binary or a container, and connect a database.
+
+== Jar
+
+Download the jar and run it with Java 25.
+
+== Native binary
+
+The native image starts in under a second.
+
+[source,properties]
+----
+quarkus.datasource.db-kind=postgresql
+quarkus.datasource.jdbc.url=jdbc:postgresql://localhost:5432/sunseterp
+----
+
+[#databases]
+== Databases
+
+PostgreSQL, MariaDB, MSSQL, Oracle and DB2 are supported. Derby is the dev default.
+
+=== PostgreSQL
+
+Create the database before the first start.
+
+WARNING: Do not run two instances against one Derby directory.

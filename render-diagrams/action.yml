@@ -1,0 +1,74 @@
+name: Render PlantUML diagrams
+description: >-
+  Renders PlantUML sources to SVG with a pinned PlantUML release, or checks
+  that the committed SVGs match their sources and fails on drift.
+author: SiteNetSoft
+
+inputs:
+  source-dir:
+    description: Directory holding the .puml sources.
+    required: true
+  output-dir:
+    description: Directory holding the rendered .svg files (committed).
+    required: true
+  mode:
+    description: >-
+      check compares a fresh render with output-dir and fails on any
+      difference; write replaces the files in output-dir.
+    default: check
+  plantuml-version:
+    description: PlantUML release to render with. Keep it in step with what contributors use locally.
+    default: 1.2026.10
+  engine:
+    description: >-
+      container runs the official plantuml/plantuml image (reproducible fonts);
+      jar downloads the release jar and runs it with the runner's Java. Only
+      the container renders identically on every machine, so check mode with
+      the jar engine is only reliable when the SVGs were committed from the
+      same operating system.
+    default: container
+  jar-sha256:
+    description: >-
+      SHA-256 of the PlantUML jar when engine is jar. Known for the default
+      version; required for any other version.
+    default: ""
+
+runs:
+  using: composite
+  steps:
+    - name: Fetch the PlantUML jar
+      if: inputs.engine == 'jar'
+      shell: bash
+      env:
+        VERSION: ${{ inputs.plantuml-version }}
+        SHA: ${{ inputs.jar-sha256 }}
+      run: |
+        set -euo pipefail
+        case "$VERSION" in
+          1.2026.10) KNOWN=e9bc9e6b2eb715e8c0c929f3dcb5fc1923be13f37599b09c293c66d354e88686 ;;
+          *) KNOWN="" ;;
+        esac
+        SHA="${SHA:-$KNOWN}"
+        if [ -z "$SHA" ]; then
+          echo "::error::no checksum known for PlantUML $VERSION; set jar-sha256" >&2
+          exit 1
+        fi
+        JAR="$RUNNER_TEMP/plantuml-$VERSION.jar"
+        curl -fsSL --retry 3 -o "$JAR" \
+          "https://github.com/plantuml/plantuml/releases/download/v$VERSION/plantuml-$VERSION.jar"
+        echo "$SHA  $JAR" | sha256sum -c -
+        echo "PLANTUML_JAR=$JAR" >> "$GITHUB_ENV"
+
+    - name: Render or check the diagrams
+      shell: bash
+      env:
+        SOURCE: ${{ inputs.source-dir }}
+        OUTPUT: ${{ inputs.output-dir }}
+        MODE: ${{ inputs.mode }}
+        VERSION: ${{ inputs.plantuml-version }}
+        ENGINE: ${{ inputs.engine }}
+      run: |
+        set -euo pipefail
+        "${{ github.action_path }}/render.sh" \
+          --source "$SOURCE" --output "$OUTPUT" --mode "$MODE" \
+          --version "$VERSION" --engine "$ENGINE"

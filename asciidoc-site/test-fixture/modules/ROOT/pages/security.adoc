@@ -1,0 +1,9 @@
+= Security
+:page-type: explanation
+:description: How Keycloak tokens map to an OFBiz UserLogin and what SERVICE_INVOKE_ANY allows.
+
+Keycloak authenticates every caller. The application maps the token subject to a `UserLogin`.
+
+== Permissions
+
+A caller may invoke a service over REST only if the service is exported or the caller has `SERVICE_INVOKE_ANY`.

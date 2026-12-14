@@ -1,0 +1,53 @@
+# Self-test of the render-diagrams composite action: the fixture SVGs are
+# committed, so check mode must pass; a changed source must fail it.
+
+name: Test render-diagrams
+
+on:
+  push:
+    paths:
+      - render-diagrams/**
+      - .github/workflows/test-render-diagrams.yml
+  pull_request:
+    paths:
+      - render-diagrams/**
+      - .github/workflows/test-render-diagrams.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Committed SVGs are current
+        uses: ./render-diagrams
+        with:
+          source-dir: render-diagrams/test-fixture/diagrams
+          output-dir: render-diagrams/test-fixture/images
+          mode: check
+
+      - name: A changed source is reported as drift
+        shell: bash
+        run: |
+          set -euo pipefail
+          sed -i 's/Reads the documentation/Reads the docs/' render-diagrams/test-fixture/diagrams/c4-context.puml
+          if render-diagrams/render.sh --source render-diagrams/test-fixture/diagrams \
+               --output render-diagrams/test-fixture/images --mode check; then
+            echo "check mode passed on a changed source"; exit 1
+          fi
+          git checkout -- render-diagrams/test-fixture/diagrams/c4-context.puml
+
+      - name: Write mode with the jar engine renders every source
+        uses: ./render-diagrams
+        with:
+          source-dir: render-diagrams/test-fixture/diagrams
+          output-dir: _out/images
+          mode: write
+          engine: jar
+
+      - run: test -f _out/images/c4-context.svg && test -f _out/images/seq-check.svg
