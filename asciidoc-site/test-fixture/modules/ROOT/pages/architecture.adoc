@@ -1,0 +1,17 @@
+= Architecture
+:page-type: explanation
+:description: The C4 views of SunsetERP, from context to the entity and service engines.
+
+== System context
+
+image::c4-context.svg[System context diagram,align="center"]
+
+.Text alternative
+[%collapsible]
+====
+* A user calls the SunsetERP REST API.
+* SunsetERP reads and writes the database.
+* Keycloak signs the user in.
+====
+
+

@@ -1,0 +1,89 @@
+name: Build an AsciiDoc documentation site
+description: >-
+  Renders an Antora-style AsciiDoc module (antora.yml, modules/ROOT/nav.adoc,
+  pages, images) into static HTML pages with a shared layout, using
+  Asciidoctor.js. Fails on any broken cross-reference.
+author: SiteNetSoft
+
+inputs:
+  source-dir:
+    description: Directory that holds antora.yml and modules/ROOT.
+    default: docs
+  output-dir:
+    description: Where the HTML pages, images and docs.css are written. Emptied first.
+    default: _out/docs
+  site-name:
+    description: Project name shown in the header, titles and breadcrumbs.
+    required: true
+  site-url:
+    description: Origin of the published site, for canonical and Open Graph URLs (no trailing slash).
+    default: ""
+  base-path:
+    description: Path of the docs below the origin, used for absolute links to the docs root and docs.css.
+    default: /docs/
+  edit-url-base:
+    description: >-
+      URL prefix for the "Edit this page" link; the page file name is appended.
+      Empty hides the link.
+    default: ""
+  home-url:
+    description: Where the brand link and the first breadcrumb point.
+    default: /
+  stylesheet:
+    description: URL or root-relative path of the site stylesheet that defines the theme tokens.
+    default: /assets/css/main.css
+  theme-script:
+    description: URL or root-relative path of the site's color-scheme toggle script.
+    default: /assets/js/theme.js
+  logo:
+    description: URL or root-relative path of a logo for the header. Empty shows the name only.
+    default: ""
+  nav-links:
+    description: Extra header links as "Label=URL,Label=URL".
+    default: ""
+  footer-html:
+    description: HTML for the footer line. Default names the site.
+    default: ""
+  og-image:
+    description: Absolute URL of the Open Graph image.
+    default: ""
+  node-version:
+    description: Node.js version used to run the converter.
+    default: "22"
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v7
+      with:
+        node-version: ${{ inputs.node-version }}
+
+    - name: Install the converter
+      shell: bash
+      working-directory: ${{ github.action_path }}
+      run: npm ci --ignore-scripts --no-audit --no-fund
+
+    - name: Render the pages
+      shell: bash
+      env:
+        SOURCE: ${{ inputs.source-dir }}
+        OUTPUT: ${{ inputs.output-dir }}
+        SITE_NAME: ${{ inputs.site-name }}
+        SITE_URL: ${{ inputs.site-url }}
+        BASE_PATH: ${{ inputs.base-path }}
+        EDIT_URL_BASE: ${{ inputs.edit-url-base }}
+        HOME_URL: ${{ inputs.home-url }}
+        STYLESHEET: ${{ inputs.stylesheet }}
+        THEME_SCRIPT: ${{ inputs.theme-script }}
+        LOGO: ${{ inputs.logo }}
+        NAV_LINKS: ${{ inputs.nav-links }}
+        FOOTER_HTML: ${{ inputs.footer-html }}
+        OG_IMAGE: ${{ inputs.og-image }}
+      run: |
+        set -euo pipefail
+        node "${{ github.action_path }}/build.js" \
+          --source "$SOURCE" --output "$OUTPUT" \
+          --site-name "$SITE_NAME" --site-url "$SITE_URL" --base-path "$BASE_PATH" \
+          --edit-url-base "$EDIT_URL_BASE" --home-url "$HOME_URL" \
+          --stylesheet "$STYLESHEET" --theme-script "$THEME_SCRIPT" --logo "$LOGO" \
+          --nav-links "$NAV_LINKS" --footer-html "$FOOTER_HTML" --og-image "$OG_IMAGE"
